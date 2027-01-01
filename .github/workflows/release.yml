@@ -1,0 +1,40 @@
+name: Publish label files
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install print tools
+        run: brew install librsvg poppler
+      - name: Build and test label files
+        run: |
+          node scripts/build.mjs
+          node scripts/test.mjs
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: |
+            Use a4.pdf for a paper test and a4-cut.svg for an A4 cutter. For a print shop, download the matching print and cut files in PDF or SVG format.
+
+            The sticker files are excluded from both MIT and CC BY 4.0. See [Source and license](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/README.md#source-and-license).
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "CardputerZero dark rear label $GITHUB_REF_NAME" \
+            --notes "$RELEASE_NOTES" \
+            dist/a4.pdf dist/a4-cut.svg \
+            dist/print.pdf dist/cut.pdf \
+            dist/print.svg dist/cut.svg
